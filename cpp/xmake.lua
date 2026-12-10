@@ -20,9 +20,21 @@ set_kind("static")
     set_pcxxheader("src/pcxx.h")
     add_files("src/**.cpp")
     add_includedirs(".", {public = true})
-    add_includedirs("lib", {public = true})
+    add_includedirs("src")
+    -- Compile the cxx bridge into the lib, so the crate's build script only has to link it
+    on_config(function(target)
+        local gendir = path.join(target:autogendir(), "cxxbridge")
+        local bridge_cc = path.join(gendir, "lib.rs.cc")
+        os.mkdir(path.join(gendir, "rust"))
+        os.vrunv("cxxbridge", {path.join(os.projectdir(), "..", "src", "lib.rs"), "--output", bridge_cc})
+        os.vrunv("cxxbridge", {"--header", "--output", path.join(gendir, "rust", "cxx.h")})
+        target:add("files", bridge_cc)
+        target:add("includedirs", gendir, {public = true})
+    end)
     -- Flags
     add_cxxflags("-Wall", "-Wextra", "-Wpedantic")
+    -- Rust links PIE executables, and not every compiler defaults to PIC
+    add_cxxflags("-fPIC")
     add_cxxflags("-mmacosx-version-min=15.5")
     add_ldflags("-mmacosx-version-min=15.5")
 

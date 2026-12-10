@@ -12,22 +12,20 @@ fn main() {
     Arch::get().expect("invalid arch");
     Plaform::get().expect("invalid platform");
 
-    // Build the Cpp lib
-    #[cfg(feature = "source_build")]
-    source_build();
-    #[cfg(not(feature = "source_build"))]
-    download_binary();
-
-    // Compile the bridge
-    let cpp_dir = cpp_dir();
-    cxx_build::bridge("src/lib.rs")
-        .include(&cpp_dir.join("src"))
-        .std("c++17")
-        .flag_if_supported("-O3")
-        .compile("pinocchio_bridge_cxx");
+    // Get the Cpp lib, which also holds the compiled cxx bridge
+    println!("cargo:rerun-if-env-changed=PINOCCHIO_LIB_DIR");
+    let lib_dir = match env::var_os("PINOCCHIO_LIB_DIR") {
+        Some(dir) => PathBuf::from(dir),
+        None => {
+            #[cfg(feature = "source_build")]
+            source_build();
+            #[cfg(not(feature = "source_build"))]
+            download_binary();
+            lib_dir()
+        }
+    };
 
     // Link
-    let lib_dir = lib_dir();
     println!("cargo:rustc-link-search=native={}", lib_dir.display());
     println!("cargo:rustc-link-lib=static=pinocchio");
 
@@ -40,6 +38,7 @@ fn main() {
     }
 
     // // Re-run if any C++ source or header changes
+    println!("cargo:rerun-if-changed=src/lib.rs");
     println!("cargo:rerun-if-changed=cpp/src/pinocchio_bridge.cpp");
     println!("cargo:rerun-if-changed=cpp/src/pinocchio_bridge.h");
     println!("cargo:rerun-if-changed=cpp/xmake.lua");
@@ -163,6 +162,7 @@ impl Arch {
 
 // Path utils
 
+#[cfg(feature = "source_build")]
 fn cpp_dir() -> PathBuf {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     manifest_dir.join("cpp")

@@ -1,6 +1,6 @@
 [package]
 name = "pinocchio_rs"
-version = "1.0.6"
+version = "1.0.7"
 edition = "2024"
 rust-version = "1.100.1"
 description = "Rust bindings to pinocchio-cpp"
@@ -13,7 +13,6 @@ nalgebra = { version = "0.33" }
 cxx = "1.0.194"
 
 [build-dependencies]
-cxx-build = "=1.0.194"
 ureq = "3.2.1"
 
 [lib]
