@@ -1,24 +1,19 @@
 [package]
 name = "pinocchio_rs"
 version = "1.0.6"
-edition = "2021"
-rust-version = "1.75"
+edition = "2024"
+rust-version = "1.100.1"
 description = "Rust bindings to pinocchio-cpp"
 license-file = "LICENSE.txt"
 documentation = "https://docs.rs/pinocchio_rs"
-homepage = "https://github.com/BertrandBev/pinocchio-rs"
 repository = "https://github.com/BertrandBev/pinocchio-rs"
 
 [dependencies]
 nalgebra = { version = "0.33" }
 cxx = "1.0.194"
-serde_json = "1.0.149"
-serde = "1.0.228"
 
 [build-dependencies]
 cxx-build = "=1.0.194"
-serde = "1.0.228"
-serde_json = "1.0.149"
 ureq = "3.2.1"
 
 [lib]
