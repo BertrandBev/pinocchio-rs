@@ -17,11 +17,13 @@ It can be used with pre-built binaries on linux or macos
 pinocchio_rs = { version = "latest"}
 ```
 
-Or with a full source build (requires [https://xmake.io/](xmake) to be installed)
+Or with a full source build (requires [https://xmake.io/](xmake) and `cxxbridge`, at the version of the `cxx` crate in use: `cargo install cxxbridge-cmd --version <cxx version>`)
 
 ```TOML
 pinocchio_rs = { version = "latest", features = ["source_build"]}
 ```
+
+To link a `libpinocchio.a` built elsewhere, point `PINOCCHIO_LIB_DIR` at the directory that holds it.
 
 ### Double pendulum
 
