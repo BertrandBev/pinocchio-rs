@@ -1,6 +1,6 @@
 [package]
 name = "pinocchio_rs"
-version = "1.0.7"
+version = "1.1.0"
 edition = "2024"
 rust-version = "1.100.1"
 description = "Rust bindings to pinocchio-cpp"
@@ -10,10 +10,10 @@ repository = "https://github.com/BertrandBev/pinocchio-rs"
 
 [dependencies]
 nalgebra = { version = "0.33" }
-cxx = "1.0.194"
+cxx = "=1.0.194"
 
 [build-dependencies]
-ureq = "3.2.1"
+ureq = { version = "3.2.1", optional = true }
 
 [lib]
 name = "pinocchio_rs"
@@ -24,5 +24,8 @@ name = "dev"
 path = "bin/dev.rs"
 
 [features]
+default = ["download"]
+# Download the pre-built library
+download = ["dep:ureq"]
 # Build library from source
 source_build = []

@@ -11,7 +11,7 @@
 
 Pinocchio-RS is a rust wrapper around [pinocchio](https://github.com/stack-of-tasks/pinocchio)
 
-It can be used with pre-built binaries on linux or macos
+It can be used with pre-built binaries on linux or macos, downloaded at build time by the default `download` feature
 
 ```TOML
 pinocchio_rs = { version = "latest"}
@@ -23,7 +23,11 @@ Or with a full source build (requires [https://xmake.io/](xmake) and `cxxbridge`
 pinocchio_rs = { version = "latest", features = ["source_build"]}
 ```
 
-To link a `libpinocchio.a` built elsewhere, point `PINOCCHIO_LIB_DIR` at the directory that holds it.
+To link a static library built or downloaded elsewhere, set `PINOCCHIO_LIB` to the path of the archive. Disable the default features to skip building the downloader:
+
+```TOML
+pinocchio_rs = { version = "latest", default-features = false }
+```
 
 ### Double pendulum
 
