@@ -1,5 +1,10 @@
+#![cfg_attr(
+    not(any(feature = "download", feature = "source_build")),
+    allow(dead_code)
+)]
+
 use std::env;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn main() {
     // Skip download when generating docs
@@ -13,21 +18,21 @@ fn main() {
     Plaform::get().expect("invalid platform");
 
     // Get the Cpp lib, which also holds the compiled cxx bridge
-    println!("cargo:rerun-if-env-changed=PINOCCHIO_LIB_DIR");
-    let lib_dir = match env::var_os("PINOCCHIO_LIB_DIR") {
-        Some(dir) => PathBuf::from(dir),
-        None => {
-            #[cfg(feature = "source_build")]
-            source_build();
-            #[cfg(not(feature = "source_build"))]
-            download_binary();
-            lib_dir()
+    println!("cargo:rerun-if-env-changed=PINOCCHIO_LIB");
+    let lib = match env::var_os("PINOCCHIO_LIB") {
+        Some(lib) => {
+            let lib = std::path::absolute(lib).expect("invalid PINOCCHIO_LIB");
+            assert!(
+                lib.is_file(),
+                "PINOCCHIO_LIB={} is not a file",
+                lib.display()
+            );
+            println!("cargo:rerun-if-changed={}", lib.display());
+            lib
         }
+        None => fetch_lib(),
     };
-
-    // Link
-    println!("cargo:rustc-link-search=native={}", lib_dir.display());
-    println!("cargo:rustc-link-lib=static=pinocchio");
+    link_archive(&lib);
 
     // Link C++ runtime
     let target = env::var("TARGET").unwrap();
@@ -42,6 +47,36 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/src/pinocchio_bridge.cpp");
     println!("cargo:rerun-if-changed=cpp/src/pinocchio_bridge.h");
     println!("cargo:rerun-if-changed=cpp/xmake.lua");
+}
+
+fn link_archive(lib: &Path) {
+    let dir = lib.parent().unwrap();
+    let name = lib
+        .file_name()
+        .unwrap()
+        .to_str()
+        .expect("library file name is not UTF-8");
+    println!("cargo:rustc-link-search=native={}", dir.display());
+    println!("cargo:rustc-link-lib=static:+verbatim={name}");
+}
+
+#[cfg(feature = "source_build")]
+fn fetch_lib() -> PathBuf {
+    source_build();
+    lib_path()
+}
+
+#[cfg(all(feature = "download", not(feature = "source_build")))]
+fn fetch_lib() -> PathBuf {
+    download_binary();
+    lib_path()
+}
+
+#[cfg(not(any(feature = "download", feature = "source_build")))]
+fn fetch_lib() -> PathBuf {
+    panic!(
+        "No libpinocchio.a to link: enable the 'download' or 'source_build' feature, or set PINOCCHIO_LIB"
+    )
 }
 
 #[cfg(feature = "source_build")]
@@ -68,7 +103,7 @@ fn source_build() {
     std::fs::copy(src_dir, dst_dir.join(lib_name())).unwrap();
 }
 
-#[cfg(not(feature = "source_build"))]
+#[cfg(all(feature = "download", not(feature = "source_build")))]
 fn download_binary() {
     let path = lib_path();
     let url = lib_url().unwrap();
@@ -80,7 +115,7 @@ fn download_binary() {
     }
 }
 
-#[cfg(not(feature = "source_build"))]
+#[cfg(all(feature = "download", not(feature = "source_build")))]
 fn download_file(url: &str, dest: &PathBuf) {
     let response = match ureq::get(url).call() {
         Ok(ok) => ok,
@@ -98,7 +133,7 @@ fn download_file(url: &str, dest: &PathBuf) {
     std::io::copy(&mut reader, &mut file).expect("Failed to write downloaded file");
 }
 
-#[cfg(not(feature = "source_build"))]
+#[cfg(all(feature = "download", not(feature = "source_build")))]
 fn lib_url() -> Option<String> {
     const RELEASE_URL: &str = "https://github.com/BertrandBev/pinocchio-rs/releases/download";
     let version = env::var("CARGO_PKG_VERSION").unwrap();
@@ -188,7 +223,6 @@ fn lib_name() -> &'static str {
     "libpinocchio.a"
 }
 
-#[cfg(not(feature = "source_build"))]
 fn lib_path() -> PathBuf {
     lib_dir().join(lib_name())
 }
