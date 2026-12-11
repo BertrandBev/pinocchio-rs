@@ -10,7 +10,7 @@ repository = "https://github.com/BertrandBev/pinocchio-rs"
 
 [dependencies]
 nalgebra = { version = "0.33" }
-cxx = "1.0.194"
+cxx = "=1.0.194"
 
 [build-dependencies]
 ureq = { version = "3.2.1", optional = true }

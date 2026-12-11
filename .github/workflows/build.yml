@@ -37,7 +37,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Install cxxbridge
-        run: cargo install cxxbridge-cmd --locked --version "$(cargo pkgid cxx | sed 's/.*@//')"
+        run: |
+          CXX_VERSION=$(grep -A1 '^name = "cxx"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          cargo install cxxbridge-cmd --locked --force --version "=$CXX_VERSION"
 
       - uses: xmake-io/github-action-setup-xmake@v1
         with:
